@@ -397,7 +397,7 @@ last.
 | Speakers | works | 2026-12-08, cheetah-v2, probe | Two CS35L41 on AoC `TDM_0` (`google,gs101-sound`), speaker protection DSP + `persist` calibration (`CAL_R 8208/8797`) via `cheetah-speakers`, `Built-in Audio Speakers` active in PipeWire through `Pixel 7 Pro` UCM |
 | Microphones | partial | 2026-12-08, cheetah-v2, probe | PDM microphones through AoC spatial module (`google,gs101-sound`), `Internal Microphones` active in PipeWire; capture audio quality untested |
 | Headphone jack | none | | |
-| Mobile data | partial | 2026-12-12, cheetah-v2, probe | The Samsung S5300 on PCIe HSI1 (`pcie_0`) enumerates (`0001:01:00.0`, `144d:a5a5`) with Wi-Fi unaffected on `pcie_1`; no modem driver yet, so no WWAN port, SIM or data. The endpoint is kept powered by boot-time GPIO hogs until the CPIF/Shannon driver drives the lines |
+| Mobile data | partial | 2026-12-12, cheetah-v2, probe | The Samsung S5300 on PCIe HSI1: `pcie_0` trains, the endpoint enumerates (`0001:01:00.0`, `144d:a5a5`), the Shannon WWAN driver probes with 4 MSI vectors (gs201 now uses MSI, not INTx), `wwan0` registers and the CP exchanges IPC commands. No WWAN port or SIM yet: the CP does not send the INIT_START/PHONE_START handshake the driver expects, so its boot protocol (stock CPIF) still needs porting |
 | SMS | not started | | |
 | Calls | not started | | |
 | Call audio | not started | | |
