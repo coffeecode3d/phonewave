@@ -403,7 +403,7 @@ last.
 | Call audio | not started | | |
 | VoLTE | not started | | |
 | GNSS | partial | 2026-12-12, cheetah-v2, probe | Broadcom BCM47765 on `spi1.0` (USI5) through `gnss-bcm47765`, `/dev/gnss0` of type `BRCM`, rails at 1.2/1.8/1.8 V, stock `4776_A0` SensorHub and ESW patches in the tail; no fixes yet: `dmail` refuses this phone until its modem side is set up |
-| NFC | partial | 2026-12-12, cheetah-v2, probe | ST54J (`st_nci_i2c` at `0-0008` on `hsi2c_8`, plain NCI), interrupt fires, `nfc0` and `rfkill0` probe; tag read untested |
+| NFC | partial | 2026-12-12, cheetah-v2, probe | ST54J (`st_nci_i2c` at `0-0008` on `hsi2c_8`, plain NCI), interrupt fires, `nfc0` and `rfkill0` probe, discovery runs (`RF_DISCOVER_CMD` accepted); tag read fails on this unit: a contactless debit card (read fine by another phone) is never seen, in poll mode over the whole back or in listen mode against another phone's field, and the controller sends no RF notification - the NFC antenna is in the broken back-cover area, so this is hardware, not the driver |
 | Camera | partial | 2026-12-12, cheetah-v2, user, probe | Main S5KGN1 4080x3072 over three C-PHY trios with its AK7375 focus actuator (sweep peaks mid-travel), ultrawide IMX386 4032x3024 over four D-PHY lanes with its AK7375, telephoto S5KGM5 4032x3024 and front S5K3J1 3840x2736; `braunctl shot` captures from all four, and the Camera app shows the 0.5x, 1x and 5x lenses through braun (1x and 5x user). Untuned: no colour matrices, AWB locus or lens shading yet |
 | Video decode | not started | | |
 | Rotation | works | 2026-12-08, cheetah-v2, probe | `steinerd` over `/dev/aoc-usf` lists 44 USF sensors, reports `LSM6DSV` accel/gyro and `Orientation` across warm reboots with `gs101_aoc_rproc` sensor rail cycling |
