@@ -1,0 +1,4 @@
+# The Pixel 7 Pro's main camera: the Samsung S5KGN1 at 24 mm equivalent and
+# its AK7375 focus motor, on the wide lens the app calls 1x.
+role = "main"
+zoom = 1.0
