@@ -8,6 +8,23 @@
 # partitions, and asks tqftpserv for its files (services/modem/linux-msm).
 set -euo pipefail
 
+# A Samsung S5300 on CPIF (gs201, the Pixel 7 Pro): the kernel modem driver
+# owns the CP and exposes its SIT port as /dev/umts_ipc0. The CP is booted by
+# the phone's modem bring-up (the same CPIF character devices), so
+# we only wait for the port. Waiting for ONLINE would miss initial frames.
+if [[ -e /sys/devices/platform/cpif ]]; then
+	# dmail must hold /dev/umts_ipc0 while the CP boots: the CP sends its
+	# opening IPC frames at INIT_END and drops them if nothing has the
+	# port open. So this returns as soon as the port exists - the CP boot
+	# itself is the phone's modem bring-up, not dmail's.
+	for _ in {1..100}; do
+		[[ -e /dev/umts_ipc0 ]] && exit 0
+		sleep 0.2
+	done
+	echo "modem-setup: no /dev/umts_ipc0 (CPIF not loaded)" >&2
+	exit 1
+fi
+
 # A Samsung Shannon modem (DESIGN.md, SIT): its control device sits on SPI,
 # and the kernel boots the CP on a devlink reload. Its ports exist only while
 # the CP is online; the first SIT port is what dmail opens.

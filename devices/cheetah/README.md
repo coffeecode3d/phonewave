@@ -13,8 +13,19 @@ The initial port enables the 60/120 Hz S6E3HC4 display with ambient mode and
 Bluetooth (BCM4389), AoC audio (`google,gs101-sound`, CS35L41 protection DSP,
 PDM mics), AoC USF sensors via `steinerd`, CS40L26A haptics, max77759/max17042
 charging and bypass charging, and Trusty (`g7.app` Goodix G7 optical UDFPS +
-Gatekeeper + Keymaster). Untested subsystems (modem, GNSS, NFC, and cameras) are
-omitted from this initial bring-up.
+Gatekeeper + Keymaster).
+
+## Mobile service
+
+The S5300 uses SIT over CPIF. The current setup requires a separately
+booted modem, the modem partition and rfsd. Open the IPC port before the
+CP finishes booting so the initial indications reach dmail. On this device
+the CP can refuse NR configuration before radio power-up. Request mode 0
+after power-up and read it back before continuing registration.
+
+The development phone exchanged HTTPS and DNS traffic on rmnet1 over
+IPv4 and IPv6. Outgoing SMS was reported working. Cold boot, incoming
+SMS and VoLTE still need end-to-end verification.
 
 ## Sensors
 

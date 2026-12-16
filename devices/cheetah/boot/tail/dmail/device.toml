@@ -1,0 +1,24 @@
+# The Pixel 7 Pro's Samsung S5300, driven over SIT on CPIF's IPC channel
+# (services/modem/dmail, DESIGN.md). The CP boot stays with the phone's
+# modem bring-up on the same CPIF devices; confpack is the CP's own path to
+# its carrier configurations (served by rfsd), cfg_db where the host reads
+# them from the booted slot's modem partition.
+[sit]
+port = "umts_ipc0"
+confpack = "/mnt/vendor/modem_img/images/default/confpack"
+cfg_db = "/mnt/vendor/modem_img/images/default/confpack/cfg.db"
+# The S5300 may reject SET_NR_MODE while the radio is off.
+nr_mode = 0
+nr_after_radio_on = true
+s5300 = true
+preferred_network_type = 9
+
+# IMS: what the modem's IMS stack is told about the phone, as the stock
+# build the firmware comes from (CP4A.261105.040.A1) names it.
+[ims]
+manufacturer = "Google"
+model = "Pixel 7 Pro"
+build = "CP4A.261105.040.A1"
+device = "cheetah"
+release = "17"
+sdk = "37"
