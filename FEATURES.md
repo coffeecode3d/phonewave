@@ -398,11 +398,11 @@ last.
 | Speakers | works | 2026-12-08, cheetah-v2, probe | Two CS35L41 on AoC `TDM_0` (`google,gs101-sound`), speaker protection DSP + `persist` calibration (`CAL_R 8208/8797`) via `cheetah-speakers`, `Built-in Audio Speakers` active in PipeWire through `Pixel 7 Pro` UCM |
 | Microphones | partial | 2026-12-08, cheetah-v2, probe | PDM microphones through AoC spatial module (`google,gs101-sound`), `Internal Microphones` active in PipeWire; capture audio quality untested |
 | Headphone jack | none | | |
-| Mobile data | partial | 2026-12-12, cheetah-v2, probe | The Samsung S5300 on PCIe HSI1: `pcie_0` trains, the endpoint enumerates (`0001:01:00.0`, `144d:a5a5`), the Shannon WWAN driver probes with 4 MSI vectors (gs201 now uses MSI, not INTx), `wwan0` registers and the CP exchanges IPC commands. No WWAN port or SIM yet: the CP does not send the INIT_START/PHONE_START handshake the driver expects, so its boot protocol (stock CPIF) still needs porting |
-| SMS | not started | | |
+| Mobile data | partial | 2026-12-16, cheetah-v2, user, probe | S5300 over CPIF with separate modem bring-up. IPv4 and IPv6 HTTPS and DNS on rmnet1 after 90 seconds idle, YouTube over LTE. Cold boot and longer idle periods remain unverified |
+| SMS | partial | 2026-12-16, cheetah-v2, user | Outgoing SMS confirmed. Incoming text display unverified |
 | Calls | not started | | |
 | Call audio | not started | | |
-| VoLTE | not started | | |
+| VoLTE | partial | 2026-12-16, cheetah-v2, probe | IMS registered alongside data. Voice call unverified |
 | GNSS | partial | 2026-12-12, cheetah-v2, probe | Broadcom BCM47765 on `spi1.0` (USI5) through `gnss-bcm47765`, `/dev/gnss0` of type `BRCM`, rails at 1.2/1.8/1.8 V, stock `4776_A0` SensorHub and ESW patches in the tail; no fixes yet: `dmail` refuses this phone until its modem side is set up |
 | NFC | works | 2026-12-12, cheetah-v2, user, probe | ST54J (`st_nci_i2c` at `0-0008` on `hsi2c_8`, plain NCI); reads ISO14443-A tags (`nfcpoll`, a netlink client, no userspace NFC stack needed). It did not work at first for a reason worth knowing: the controller's reference clock (PMU CLKOUT1, 24.576 MHz TCXO) was never enabled, so discovery ran but the RF field never coupled - fixed by `exynos-clkout` driving the GS101/GS201 PMU pads and the NFC node naming the clock |
 | Camera | partial | 2026-12-12, cheetah-v2, user, probe | Main S5KGN1 4080x3072 over three C-PHY trios with its AK7375 focus actuator (sweep peaks mid-travel), ultrawide IMX386 4032x3024 over four D-PHY lanes with its AK7375, telephoto S5KGM5 4032x3024 and front S5K3J1 3840x2736; `braunctl shot` captures from all four, and the Camera app shows the 0.5x, 1x and 5x lenses through braun (1x and 5x user). Untuned: no colour matrices, AWB locus or lens shading yet |
@@ -411,7 +411,7 @@ last.
 | Light and proximity | works | 2026-12-08, cheetah-v2, probe | `steinerd` on USF: TMD3719 light and proximity live |
 | Compass and gyroscope | works | 2026-12-08, cheetah-v2, probe | `steinerd` on USF: LSM6DSV gyroscope and MMC5633NJ magnetometer live |
 | Barometer, steps and motion gestures | works | 2026-12-08, cheetah-v2, probe | `steinerd` on USF: ICP20100 pressure, step counter, pickup, double twist, and significant motion live |
-| Fingerprint | partial | 2026-12-08, cheetah-v2, probe | Goodix G7 (`g6-resident` session active with `g7.app`, `/dev/fp_illumination`, `/dev/tee_fp`, geometry read from `sensor.conf`/`fingerprint.json`); enroll/unlock after rebase awaits interactive test |
+| Fingerprint | works | 2026-12-16, cheetah-v2, user | Goodix G7 optical unlock verified with the G7-aware libfprint, helper and resident worker. The stock r46 packages lack the G7 match |
 | Suspend | not started | | |
 | Cooling | works | 2026-12-08, cheetah-v2, probe | `acpm-tmu` thermal zones 0..5 (CPU/GPU/ISP/TPU) and `max170xx_battery` |
 | Denial | works | 2026-12-08, cheetah-v2, user | Denial UI running via `exynos-drm` + Panthor |

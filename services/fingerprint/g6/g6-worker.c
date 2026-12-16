@@ -225,6 +225,10 @@ static int configure_sensor(struct g6 *g, const char *firmware)
     (void)sensor_tail_dir(firmware, tail, sizeof(tail));
     g->is_g7 = read_presentation(tail, pres, sizeof(pres)) && !strcmp(pres, "goodix-g7");
 
+    /* Existing Pixel 6 tails predate the geometry keys. Keep their
+     * original wire packet, including the fixed touch offset. */
+    if (!g->is_g7) return 0;
+
     /* What differs between one Goodix sensor and the next: the touch point
      * as an offset from the middle of the circle, the radius in mm and the
      * fingertip ellipse, all from the tail's sensor.conf. The circle itself
@@ -232,8 +236,18 @@ static int configure_sensor(struct g6 *g, const char *firmware)
     int32_t dx = 0, dy = 0, major = 0, minor = 0;
     float radius_mm = 0;
     int ret = conf_pair(tail, "TouchOffset", &dx, &dy);
-    if (!ret) ret = conf_radius(tail, &radius_mm);
-    if (!ret) ret = conf_pair(tail, "Fingertip", &major, &minor);
+    int radius = conf_radius(tail, &radius_mm);
+    int tip = conf_pair(tail, "Fingertip", &major, &minor);
+    if (ret == -ENODATA && radius == -ENODATA && tip == -ENODATA) {
+        /* Early G7 tails only described the circle in fingerprint.json. */
+        radius_mm = 6.0f;
+        major = 164;
+        minor = 148;
+        ret = 0;
+    } else {
+        if (!ret) ret = radius;
+        if (!ret) ret = tip;
+    }
     if (!ret && (major <= 0 || minor <= 0)) ret = -EINVAL;
     if (ret) {
         fprintf(stderr, "fingerprint sensor.conf: TouchOffset, RadiusMm and Fingertip are required (%s)\n",
@@ -565,8 +579,11 @@ static int capture(struct g6 *g, bool enroll, uint32_t index)
     ret = call(g, p, sizeof(p));
     if (ret) return ret;
     uint8_t r[G6_READ_SIZE] = {0};
-    g6_read_packet_geom(r, g->geom.tx, g->geom.ty, g->geom.cx, g->geom.cy,
-                        g->geom.radius_mm, g->geom.radius_px, g->geom.major, g->geom.minor);
+    if (g->is_g7)
+        g6_read_packet_geom(r, g->geom.tx, g->geom.ty, g->geom.cx, g->geom.cy,
+                            g->geom.radius_mm, g->geom.radius_px, g->geom.major, g->geom.minor);
+    else
+        g6_read_packet(r);
     ret = call(g, r, sizeof(r));
     explicit_bzero(r, sizeof(r));
     return ret;
