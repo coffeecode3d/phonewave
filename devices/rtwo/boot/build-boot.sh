@@ -28,9 +28,17 @@ trap 'rm -rf "$work"' EXIT
 device=$work/device
 mkdir "$device"
 cp -a "$here/tail/." "$device/"
-# The GPU's microcode is linux-firmware's (modem_b's a740_sqe.fw and
-# gmu_gen70200.bin are the same bytes); the zap shader comes from modem_b
-# through stock-firmware.conf. Nothing here overrides linux-firmware.
+# The image carries no linux-firmware: the tail holds every file the phone
+# needs beyond its own partitions. The vault's firmware/tail, checked against
+# its SHA256SUMS and laid out as the tail's firmware/: the GPU microcode
+# (modem_b's a740_sqe.fw and gmu_gen70200.bin), and linux-firmware's generic
+# WCN7850 Wi-Fi (ath12k) and Bluetooth files. Without the microcode the GPU
+# does not start and neither does Denial. The zap shader comes from modem_b
+# through stock-firmware.conf.
+(cd "$vault/firmware/tail" && sha256sum -c --quiet SHA256SUMS)
+mkdir -p "$device/firmware"
+(cd "$vault/firmware/tail" && find . -type f ! -name SHA256SUMS -print0 |
+  cpio -0 -pdm --quiet "$device/firmware")
 #
 # The speakers' topology, built from ../audio/topology/Motorola-Edge40Pro.m4
 # with the audioreach-topology macros beside it, at the name the sound card

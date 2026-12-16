@@ -70,23 +70,34 @@ calibration.
 | `bdwlan-barbet.bin` | `vendor_a/firmware/`, through the vault | ath10k's `board.bin` and the generated `board-2.bin`, under `ath10k/WCN3990/hw1.0/barbet/` |
 | `rt5514p_dsp_fw{1..4}.bin` | `vendor_a/firmware/`, through the vault | the tail root, because the codec requests them by bare name |
 | `crbtfw32.tlv`, `crnv32.bin`, `crnv32u.bin` | `vendor_a/firmware/`, through the vault | `firmware/qca/` |
+| `a650_sqe.fw`, `a650_gmu.bin`, `a620_zap.mdt`, `a620_zap.b00`–`a620_zap.b02` | `vendor_a/firmware/`, through the vault | `firmware/qcom/`, the GPU's microcode and the board's zap shader |
+| `ipa_fws.mdt`, `ipa_fws.b00`–`ipa_fws.b04`, `ipa_fws.elf` | `vendor_a/firmware/`, through the vault | `firmware/qcom/sm7250/google/barbet/`, which the IPA driver loads itself |
+| `firmware-5.bin` | linux-firmware's `ath10k/WCN3990/hw1.0/`, through the vault | `ath10k/WCN3990/hw1.0/` |
 
-ath10k asks for `hw1.0/barbet/<file>` first and falls back to `hw1.0/<file>`
-(`ath10k_fetch_fw_file()`), so its `firmware-5.bin` is the image's
-linux-firmware copy and the tail carries only the board data.
+The image carries no linux-firmware, so the tail holds every file the
+kernel asks for. Without the GPU's microcode and zap shader the GPU does not
+start and Denial has no screen. ath10k asks for `hw1.0/barbet/<file>` first
+and falls back to `hw1.0/<file>` (`ath10k_fetch_fw_file()`), so the board
+data sits under `barbet/` and `firmware-5.bin` beside it.
 
 The modem's `image/` folder is 99,411,980 bytes; the vendor set the tail
 carries is about 28.5 MiB in 47 files. The modules and the tail
 units are added to that. The `boot_b` partition is 96 MiB (100,663,296
 bytes); `android-v2` refuses an image that does not fit.
 
+The tail turns on dmail, whose `modem-setup` starts `rmtfs` and
+`tqftpserv` and then the modem, which boots the WLAN firmware: without it
+there is no `wlan0`. `dmail/device.toml` names the IPA v4.7's data
+endpoints (AP_MODEM_RX 16, AP_MODEM_TX 2).
+
 The ADSP stays offline at boot because the kernel's `qcom,sm7250-adsp-pas`
 resource sets `.auto_boot = false` (`drivers/remoteproc/qcom_q6v5_pas.c`),
-and no unit starts it yet. It must start only after the modem has booted the
-WLAN firmware, so the order belongs to the modem service; that is
-[issue #10](https://github.com/denialwm/phonewave/issues/10). The same issue
-covers Bluetooth, which answers only after the WLAN has powered the combo
-chip.
+and it must start only after the modem has booted the WLAN firmware. dmail's
+`modem-setup` keeps that order
+([issue #10](https://github.com/denialwm/phonewave/issues/10)): it stops this
+ADSP before it starts the modem, then starts the ADSP once the WLAN firmware
+service is up, so the sensors and the sound card come up after Wi-Fi, at boot
+and after every modem restart.
 
 ## Audio
 
@@ -112,9 +123,8 @@ it; the ALSA restore units must not write a different saved route over it,
 so the tail carries a drop-in that keeps only `alsa-restore.service`'s store
 at shutdown.
 
-The ADSP is not started yet (issue #10), so this image has no `barbet` card
-until that order lands. Microphone capture also carried a DC offset in the
-bring-up.
+The `barbet` card appears once `modem-setup` has started the ADSP.
+Microphone capture also carried a DC offset in the bring-up.
 
 ## Sensors
 
@@ -138,12 +148,15 @@ name in linux-firmware, and the controller needs the set that matches this
 ROM. `build-boot.sh` takes them from the vault, which is populated from the
 phone's `vendor_a`.
 
-The controller answers only after the WLAN firmware has powered the combo
-chip, so the boot-time serdev probe fails. The kernel disables the QCA
-in-band-sleep handshake for this board; with it enabled, standard HCI
-commands time out and the controller dumps, taking the shared Wi-Fi with it.
-The rebind that would bring Bluetooth up after Wi-Fi is part of issue #10,
-so no device script ships here.
+The boot-time setup, before the root file system, finds no patch and leaves
+the controller on its ROM; bluetoothd's power-on sets it up again with the
+patch and the factory address. That setup does not wait for the modem: the
+controller keeps running while the modem boots the WLAN firmware.
+
+The controller follows the QCA in-band-sleep handshake but does not wake from
+deep sleep, so the device tree sets `qcom,no-deep-sleep`
+(denialwm/linux-perpetua#110). With deep sleep on, it stops answering
+after two seconds of idle and the next command crashes it.
 
 ## Notes
 

@@ -10,6 +10,30 @@ not part of any device's configuration.
   with the block's power or clock off), and the phone reset. The console log
   is in the vault, `nx809j/crashes/ramoops-iris-20261130.txt`. Find which
   register `iris_vpu_prepare_pc` reads on SM8850 and what must be on first.
+- **FastRPC leaked dma-buf attachments across an ADSP restart.** On
+  2026-12-12, devices-556, Denial froze on the RedMagic 11 Pro when a
+  screenshot was taken: every dma-buf export and release waited on
+  `dmabuf_list_mutex`, which a `cat /sys/kernel/debug/dma_buf/bufinfo` had
+  died holding 60 s earlier (oops in `dma_buf_debug_show`, `dev_name()` of a
+  freed device). The ADSP had restarted twice at 31 s and 65 s of that boot
+  (`steinerd: sensor core lost`); FastRPC kept the context of adsprpcd's
+  in-flight listener call, and its map's attachment, after the compute-cb
+  device was freed. Fixed in perpetua 82dd1bfe47b8 (not pushed, in no
+  release yet); until a release carries it, any ADSP restart leaves such an
+  attachment, and reading `bufinfo` (`tools/phone-gpu-memory` does) can
+  wedge Denial. Still open: why the ADSP restarts twice early in some boots,
+  and maps an open file keeps outside a call (FASTRPC_IOCTL_MMAP, MEM_MAP),
+  which are still freed only at close, after the device is gone.
+- **A modeset on the lit RedMagic panel can leave it black.** On
+  2026-12-10 21:14:22, devices-541, a CTM put on the lit CRTC (msm turns
+  that into a full modeset to add the DSPP) logged `Turning OFF PHY while
+  PLL is on`, then DSI command timeouts (-110), `retained panel did not
+  wake (-110); restarting it` failing too, and `frame done timeout` /
+  `failed wait_for_idle` about 12 times a second until Denial restarted
+  (then `wake retained=0 ... result=0`). An earlier one, 21:08:07, warned of
+  unbalanced regulator disables in `rm692h5_unprepare`. Denial 6fc90da7
+  and perpetua 65f10c58d158 (devices-542) no longer modeset for a grade;
+  find why a modeset of the lit rm692h5 fails while a wake from off works.
 - **Shell animations stuck at 60 Hz after a Denial restart.** On
   2026-12-01 16:16, the RedMagic's first Denial restart (`systemctl restart
   denial.service`, Droidloom restarted with it) left every touch-driven shell
@@ -79,7 +103,7 @@ not part of any device's configuration.
     /var/lib/aston-fingerprint are in the backup; the fingerprint stack
     itself is the fingerprint-phonewave recipe and the boot image's tail now.
   - Packages the old root had that the image lacks, such as noto-fonts-cjk,
-    noto-fonts-emoji, firefox, chromium and fprintd: `pacman-explicit.txt`.
+    firefox, chromium and fprintd: `pacman-explicit.txt`.
   - Retired with the move: `devices/aston/tools/`, `rootfs/`,
     `boot/package_kernel.py`, `boot/firstboot/`, callaudio's
     `build-aston.sh` and the old denial-session.target.

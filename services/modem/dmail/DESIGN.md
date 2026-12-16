@@ -43,6 +43,9 @@ needs it, the rmnet link needs CAP_NET_ADMIN, and it opens QRTR sockets.
    it answers. Exit 0 means the services will appear. A failure, or no
    exit within 60 s, sets State to `failed`; its output goes to the journal.
    No script: dmail goes straight on. Aston has one, roadstr has none.
+   On SM7250 it also keeps the ADSP offline while the modem boots the
+   WCN3990's WLAN firmware and starts it once WLFW is up (Pixel 5a,
+   issue #10).
 2. dmail waits for the QRTR services it uses: DMS, UIM, NAS, WDS, WMS, DPM,
    WDA, Voice. Not all of them within 30 s: `failed`.
 3. DMS: operating mode online.
@@ -96,8 +99,12 @@ rmtfs, read-only on the phone's own EFS partitions, and tqftpserv, and waits
 until rmtfs serves. Then it starts the modem.
 
 Modem crash: QRTR reports the services gone, also while the modem is still
-coming up. dmail runs `modem-setup` again, if there is one, and rebuilds its
-clients from step 2. Without a script, kernel recovery restarts the modem.
+coming up. With recovery off the kernel leaves a crashed modem's services
+registered, so dmail also waits on the modem remoteproc's `state`, which the
+kernel notifies when it changes (poll() for POLLPRI, no timer), and takes
+`crashed` for the modem going away. dmail runs `modem-setup` again, if there
+is one, and rebuilds its clients from step 2. Without a script, kernel
+recovery restarts the modem.
 After 3 crashes in 10 minutes dmail stops restarting it and reports `failed`
 until the services come back. Coredumps stay off.
 
@@ -368,6 +375,9 @@ instead (Broadcom receiver, below).
   `Stop` from the last client, or the last client leaving the bus, stops the
   session and locks the engine again. A modem life that finds the engine
   unlocked with no client locks it.
+- SM7250 reports the engine lock as a bitmask in TLV 0x12 (0 none,
+  1 mobile-initiated, 2 network-initiated, 3 all) and omits the standard
+  0x10; dmail maps the mask back to a lock type.
 - Most LOC requests answer twice: a response that the request was taken,
   then an indication with the same id carrying the outcome. dmail sends those
   on a short-lived client of their own, so the session's client only carries
@@ -375,8 +385,9 @@ instead (Broadcom receiver, below).
 - Registering for events needs TLV 0x11, the client type, else
   InvalidArgument. dmail registers as 3, privileged: the RedMagic 11 Pro
   (SM8850) turns 1, the platform's framework, down with InvalidArgument; the
-  12R takes both. Starting a session with the engine locked fails with
-  GeneralError.
+  12R takes both. Barbet (SM7250) turns 3 down and takes 1, so dmail retries
+  as the framework client. Starting a session with the engine locked fails
+  with GeneralError.
 - dmail gives the engine the time when the kernel says the clock is
   synchronized, at the start and when the engine asks.
 - Predicted orbits (XTRA): Qualcomm's `xtra3grcej.bin` (GPS, GLONASS,

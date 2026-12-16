@@ -14,11 +14,13 @@ its own.
 | `gs101/Pixel 7 Pro` | Google Pixel 7 Pro |
 | `sm8550/astonsnd` | OnePlus 12R |
 | `sm8450/Nothing-Phone-2` | Nothing Phone (2) |
+| `sm8250/Xiaomi 11T Pro` | Xiaomi 11T Pro |
 | `kaanapali/Nubia-NX809J` | RedMagic 11 Pro |
 | `kaanapali/OnePlus-Pad4` | OnePlus Pad 4 |
 | `kaanapali/Xiaomi-17` | Xiaomi 17 |
 | `sm8750/OnePlus-Pad3` | OnePlus Pad 3 |
 | `mt6877_mt6359/oneplus-ivan` | OnePlus Nord CE 2 5G |
+| `mt6897_mt6368/tb373fu-audio` | Lenovo Idea Tab Pro |
 
 WirePlumber sets the phones' cards to software volume, except the Pixel 6's
 (its call volume is the AoC's)
