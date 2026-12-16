@@ -748,6 +748,7 @@ impl Process {
 }
 struct Bridge {
     config: Config,
+    retry_early_lift: bool,
     operation: String,
     argument: Option<String>,
     native: Option<Process>,
@@ -763,6 +764,10 @@ impl Bridge {
     fn new(config: Config, operation: &str, argument: Option<String>) -> Self {
         let sensor_contact = config.contact.is_none();
         Self {
+            retry_early_lift: config
+                .presentation
+                .as_ref()
+                .is_some_and(|(profile, _)| profile == "goodix-g7"),
             n: Native::new(operation, config.templates, sensor_contact),
             config,
             operation: operation.into(),
@@ -1051,7 +1056,7 @@ impl Bridge {
                     (now, now)
                 }
             } else {
-                self.c.early_retry = self.operation == "enroll";
+                self.c.early_retry = self.retry_early_lift && self.operation == "enroll";
                 self.wait(
                     if self.operation == "enroll" {
                         120
@@ -1393,6 +1398,18 @@ mod tests {
         contact: &str,
         warm: Option<&Path>,
     ) -> Result<()> {
+        run_with_lift_policy(name, operation, warm_sensor, worker, contact, warm, false)
+    }
+
+    fn run_with_lift_policy(
+        name: &str,
+        operation: &str,
+        warm_sensor: bool,
+        worker: &str,
+        contact: &str,
+        warm: Option<&Path>,
+        retry_early_lift: bool,
+    ) -> Result<()> {
         use std::os::unix::fs::PermissionsExt;
         // A script written while another test forks is busy text for exec.
         static SCRIPTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -1422,6 +1439,8 @@ mod tests {
             operation,
             None,
         );
+        // The mock contact does not use a live compositor presentation.
+        bridge.retry_early_lift = retry_early_lift;
         bridge.control_fd = fds[0];
         bridge.warm = warm.map_or_else(|| dir.join("warm.sock"), Path::to_path_buf);
         let result = bridge.run();
@@ -1490,13 +1509,14 @@ mod tests {
         let worker = "#!/bin/sh\necho 'UFW1 prepared'\n\
                       read c; [ \"$c\" = capture ] || exit 2\nsleep 0.15\necho 'UFW1 captured'\necho 'UFW1 sample 3 1 0 2'\nread c; [ \"$c\" = finish ] || exit 2\necho 'UFW1 idle'\n\
                       read c; [ \"$c\" = capture ] || exit 2\necho 'UFW1 captured'\necho 'UFW1 sample 0 0 77 2'\nread c; [ \"$c\" = finish ] || exit 2\necho 'UFW1 cleaned'\necho 'UFF1 result 0 77'\n";
-        let result = run_at(
+        let result = run_with_lift_policy(
             "enroll-lift-capture",
             "enroll",
             false,
             worker,
             &contact_script,
             None,
+            true,
         );
         std::fs::remove_dir_all(dir).unwrap();
         result.unwrap();
@@ -1518,7 +1538,9 @@ mod tests {
              echo 'DFP1 stopped 1 0'\n"
         );
         let worker = "#!/bin/sh\necho 'UFW1 prepared'\nread c; [ \"$c\" = capture ] || exit 2\necho 'UFW1 sample 0 0 77 1'\nread c; [ \"$c\" = finish ] || exit 2\necho 'UFW1 cleaned'\necho 'UFF1 result 0 77'\n";
-        let result = run_at("enroll-retry", "enroll", false, worker, &contact_script, None);
+        let result = run_with_lift_policy(
+            "enroll-retry", "enroll", false, worker, &contact_script, None, true,
+        );
         std::fs::remove_dir_all(dir).unwrap();
         result.unwrap();
     }
