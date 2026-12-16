@@ -74,11 +74,17 @@ and radio data.
   `AMIC4` back mic), plus two Cirrus Logic CS35L41 Rev B2 speaker amplifiers
   on I2C8 with shared reset GPIO 15 over `TERTIARY_TDM_RX_0` (48 kHz 24-bit in
   32-bit slots, 8 slots at 12.288 MHz) via `qcom,sm8250-sndcard`. On boot
-  `vili-speakers.service` loads the stock Halo DSP protection firmware with
-  factory speaker calibration from `persist` and gates `/run/vili-speakers/ready`
+  `cs35l41-protection@controlC0` (`services/audio/cs35l41-protection`, set by
+  the tail's `cs35l41-protection.conf`) loads the stock Halo DSP protection
+  firmware with factory speaker calibration from `persist` and gates
+  `/run/vili-speakers/ready`
   for `alsa-ucm-phonewave` (`sm8250/Xiaomi 11T Pro`, stereo `Speaker` and
-  `Earpiece` profiles plus `Voice Call` over QDSP6 APR `q6voice` `VoiceMMode1`
-  with mono `AMIC1` uplink and `callaudio.service` restarted once ready).
+  `Earpiece` profiles plus `Voice Call` over the QDSP6 voice services: the
+  `VoiceMMode1` front end, PCM 3, which callaudio holds prepared for the call
+  (`CallPCM`), routed to `TERTIARY_TDM_RX_0` and from `TX_CODEC_DMA_TX_3`
+  (`AMIC1`), with `VoiceMMode1 Playback Volume` and `Capture Switch`; needs
+  linux-perpetua's `q6voice` with those controls, and `callaudio.service` is
+  restarted once the speakers are ready).
 - Modem: Qualcomm X60 (`mpss`, `rmtfs_mem` 4 MiB aligned in `0x0..0xdfffffff`)
   and IPA v4.9 (`boot/tail/dmail/device.toml`: embedded iface 1, `rx = 2`,
   `tx = 20`, plus `[ims]` stock properties for VoLTE) managed by `dmail`.
@@ -90,8 +96,8 @@ and radio data.
 - NFC: NXP SN110T NCI 2.0 (`nxp-nci_i2c` on I2C15 at `0x28`, `nfc0`).
 - Battery: 2S 5000 mAh pack (`k3s_5000mah`) reported through ADSP PMIC GLINK
   using Xiaomi's SM8350 property layout.
-- Sensors run on the SLPI (`fastrpc-sdsp`); `boot/tail/` configures
-  `hexagonrpcd` and `hexagonrpcd/socinfo/` for it (`lsm6dso` accel/gyro,
+- Sensors run on the SLPI (`fastrpc-sdsp`); `boot/tail/` turns on
+  `hexagonrpcd@sdsp.service` with `hexagonrpcd/socinfo/` (`lsm6dso` accel/gyro,
   `ak0991x` magnetometer, `tcs3701` ambient light, `bosch_bmp285` barometer).
 - Fingerprint and hardware Gatekeeper: side power-button FPC1542 capacitive
   sensor (`fpc,fpc1542`, `/dev/tee_fp`) driven by `fpc-qtee-resident.service`

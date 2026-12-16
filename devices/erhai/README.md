@@ -162,7 +162,7 @@ steinerd offers orientation, acceleration, rotation rate, compass heading,
 light and proximity from the ADSP's sensor core: bmi3x0 accelerometer and
 gyroscope, mxg4300 magnetometer, stk3b6x light and proximity, bu52053nvx
 hall, as odm's `etc/sensor/config` lists them (`json_list`). The tail
-turns on `hexagonrpcd.service` (services/sensors/hexagonrpcd), which
+turns on `hexagonrpcd@adsp.service` (services/sensors/hexagonrpcd), which
 serves the ADSP its configuration from the booted slot's stock vendor and
 odm and from persist (`sensors/registry/registry`), and attaches the
 sensors PD (stock: `sscrpcd sensorspd adsp`). The kernel side is
@@ -193,5 +193,5 @@ there is no rtc-offset to carry.
 
 The `steinerd/top` derivation in the Sensors section: confirm it with
 `steinerctl raw accel 25` while the tablet stands upright as the screen's
-own picture (unrotated, landscape) — about +9.8 on the axis keeps the
+own picture (unrotated, landscape); about +9.8 on the axis keeps the
 tail's `+x`, about -9.8 takes `-x`.

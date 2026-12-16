@@ -8,30 +8,33 @@
 # partitions, and asks tqftpserv for its files (services/modem/linux-msm).
 set -euo pipefail
 
-# A Samsung S5300 on CPIF (gs201, the Pixel 7 Pro): the kernel modem driver
-# owns the CP and exposes its SIT port as /dev/umts_ipc0. The CP is booted by
-# the phone's modem bring-up (the same CPIF character devices), so
-# we only wait for the port. Waiting for ONLINE would miss initial frames.
-if [[ -e /sys/devices/platform/cpif ]]; then
-	# dmail must hold /dev/umts_ipc0 while the CP boots: the CP sends its
-	# opening IPC frames at INIT_END and drops them if nothing has the
-	# port open. So this returns as soon as the port exists - the CP boot
-	# itself is the phone's modem bring-up, not dmail's.
-	for _ in {1..100}; do
-		[[ -e /dev/umts_ipc0 ]] && exit 0
-		sleep 0.2
+# The modem's driver binds in its own time after dmail starts: up to 30 s
+# for a Shannon control on SPI or a Qualcomm modem remoteproc.
+modem_named() {
+	for p in /sys/class/remoteproc/remoteproc*; do
+		[[ -e $p/name && $(<"$p/name") == modem ]] && return 0
 	done
-	echo "modem-setup: no /dev/umts_ipc0 (CPIF not loaded)" >&2
-	exit 1
-fi
+	return 1
+}
+for _ in {1..150}; do
+	# CPIF needs dmail listening before the modem finishes booting.
+	[[ -e /sys/devices/platform/cpif && -c /dev/umts_ipc0 ]] && exit 0
+	shannon=(/sys/bus/spi/drivers/shannon-ctrl/spi*)
+	[[ -e ${shannon[0]} ]] && break
+	modem_named && break
+	sleep 0.2
+done
 
 # A Samsung Shannon modem (DESIGN.md, SIT): its control device sits on SPI,
 # and the kernel boots the CP on a devlink reload. Its ports exist only while
 # the CP is online; the first SIT port is what dmail opens.
-shannon=(/sys/bus/spi/drivers/shannon-ctrl/spi*)
 if [[ -e ${shannon[0]} ]]; then
 	port=/dev/wwan0sit0
 	if [[ ! -e $port ]]; then
+		# The CP's boot reads its cpsha from persist; without it the CP
+		# boots with a zero one.
+		systemctl start run-persist.mount ||
+			echo "modem-setup: persist is not mounted" >&2
 		devlink dev reload "spi/${shannon[0]##*/}" action driver_reinit
 	fi
 	for _ in {1..100}; do
