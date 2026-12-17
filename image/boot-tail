@@ -68,6 +68,19 @@ if [ -f "$device/stock-firmware.conf" ]; then
     fi
   done <<<"$points"
 fi
+# The G7 helper checks every parent of the signed app and sensor file.
+# cp -a preserves group write bits from checkouts made with umask 002.
+if [ -f "$stage/$name/fingerprint/sensor.conf" ] &&
+   grep -qx 'Presentation=goodix-g7' "$stage/$name/fingerprint/sensor.conf"; then
+  (
+    cd "$stage/$name"
+    for path in . fingerprint fingerprint/sensor.conf firmware firmware/trusty firmware/trusty/g7.app; do
+      [ ! -L "$path" ] || { echo "boot-tail: symlink in G7 artifact path: $path" >&2; exit 1; }
+      chmod go-w "$path"
+    done
+  )
+fi
+
 # Compressed with LZ4: the firmware and System.map shrink by about half,
 # which a boot partition with little room left needs (the RedMagic's, once
 # its kernel carries BTF). Every perpetua kernel reads it (EROFS_FS_ZIP);
