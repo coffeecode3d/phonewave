@@ -1,12 +1,8 @@
-# The Pixel 7 Pro's Samsung S5300, driven over SIT on CPIF's IPC channel
-# (services/modem/dmail, DESIGN.md). The CP boot stays with the phone's
-# modem bring-up on the same CPIF devices; confpack is the CP's own path to
-# its carrier configurations (served by rfsd), cfg_db where the host reads
-# them from the booted slot's modem partition.
+# S5300 on Shannon WWAN. The CP names confpack by its stock path.
 [sit]
-port = "umts_ipc0"
+port = "wwan0sit0"
 confpack = "/mnt/vendor/modem_img/images/default/confpack"
-cfg_db = "/mnt/vendor/modem_img/images/default/confpack/cfg.db"
+cfg_db = "/run/stock-firmware/modem/images/default/confpack/cfg.db"
 # The S5300 may reject SET_NR_MODE while the radio is off.
 nr_mode = 0
 nr_after_radio_on = true

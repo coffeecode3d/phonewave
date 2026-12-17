@@ -17,15 +17,31 @@ Gatekeeper + Keymaster).
 
 ## Mobile service
 
-The S5300 uses SIT over CPIF. The current setup requires a separately
-booted modem, the modem partition and rfsd. Open the IPC port before the
-CP finishes booting so the initial indications reach dmail. On this device
-the CP can refuse NR configuration before radio power-up. Request mode 0
-after power-up and read it back before continuing registration.
+The S5300 boots over PCIe through linux-perpetua's Shannon driver.
+The bootloader supplies the board and device identity through the kernel's
+device-tree handoff. The boot tail links the modem image and carrier files
+to the booted slot's modem partition. EFS and modem_userdata use read-only
+F2FS mounts with recovery disabled. Trusty's persist mount supplies cpsha.
+Keep these device-specific files on the phone.
 
-The development phone exchanged HTTPS and DNS traffic on rmnet1 over
-IPv4 and IPv6. Outgoing SMS was reported working. Cold boot, incoming
-SMS and VoLTE still need end-to-end verification.
+The tail selects dmail. Its modem-setup requests a devlink reload on the
+platform control device when the SIT port is absent. The driver creates
+wwan0sit0 and wwan0rfs0. The latter activates Phonewave's rfsd, which keeps
+writes in /var/lib/rfsd. On S5300, set NR mode 0 after radio power-up and
+read it back before continuing registration.
+
+A temporary boot with staged Phonewave services verified LTE attachment,
+IPv4 and IPv6 HTTPS, carrier DNS over both families and IMS registration.
+S5300 sends some IP traffic through RAW as well as the packet processor.
+A packaged cold boot, SMS delivery and voice calls still need validation.
+
+## Video
+
+The GS201 MFC uses the stock non-secure codec firmware. Place it in the
+vault as `firmware/tail/s5p-mfc-v15.fw` and include its digest in the
+firmware manifest. The V4L2 decoder processed a 48-frame H.264 test
+stream via FFmpeg's `h264_v4l2m2m`. This checks the hardware decoder
+independently of any application's playback backend.
 
 ## Sensors
 
@@ -33,7 +49,7 @@ The sensors hang off the always-on compute (AoC), which runs Google's USF
 framework. The tail's `aoc.service` (`libexec/cheetah-aoc`) starts
 `181d0000.remoteproc`, and `steinerd` (`services/sensors/steinerd`) loads
 `steinerd/usf/registry` (`cheetah_dvt.reg`, `append/motion_state.reg`, and
-factory calibration files from `/run/trusty/persist/sensors/registry/`).
+factory calibration files from `/run/persist/sensors/registry/`).
 `steinerd.service.d/usf.conf` grants access only to `char-rpmsg_char` while
 keeping `steinerd.service`'s upstream `PrivateDevices=yes` intact.
 
@@ -43,7 +59,7 @@ Audio uses upstream `google,gs101-sound` (`model = "Pixel 7 Pro"`), matching
 `Pixel-7-Pro/HiFi.conf` and `conf.d/gs101/Pixel 7 Pro.conf`. On card probe,
 `cheetah-speakers.service` (`libexec/cheetah-speakers`) loads Cirrus speaker
 protection firmware (`cs35l41-dsp1-spk-prot-cheetah{.wmfw,.bin,-r.bin}`) with
-factory calibration from `/run/trusty/persist/audio/speaker.cal`, validates readback,
+factory calibration from `/run/persist/audio/speaker.cal`, validates readback,
 creates `/run/cheetah-speakers/ready` so UCM exposes `Speaker`/`Earpiece`, and
 restarts WirePlumber. `alsa-restore.service.d/50-udev-restores.conf` disables
 the second ALSA restore so UCM/DSP routes are not overwritten.
@@ -78,6 +94,7 @@ Private vendor binaries stay outside the repository under
 - `firmware/tail/cirrus/cs35l41-dsp1-spk-prot-cheetah{.wmfw,.bin,-r.bin}`
 - `firmware/tail/cs40l26{.wmfw,.bin,-calib.wmfw,-dvl.bin,-svc.bin}`
 - `firmware/tail/trusty/g7.app`
+- `firmware/tail/s5p-mfc-v15.fw`
 - `sensors/cheetah_dvt.reg` and `sensors/append/motion_state.reg`
 
 ## Packaging and flashing
