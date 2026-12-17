@@ -74,10 +74,11 @@ if [ -f "$stage/$name/fingerprint/sensor.conf" ] &&
    grep -qx 'Presentation=goodix-g7' "$stage/$name/fingerprint/sensor.conf"; then
   (
     cd "$stage/$name"
-    for path in . fingerprint fingerprint/sensor.conf firmware firmware/trusty firmware/trusty/g7.app; do
+    for path in . denial denial/fingerprint.json fingerprint fingerprint/sensor.conf firmware firmware/trusty firmware/trusty/g7.app; do
       [ ! -L "$path" ] || { echo "boot-tail: symlink in G7 artifact path: $path" >&2; exit 1; }
       chmod go-w "$path"
     done
+    find . \( -type d -o -type f \) -perm /022 -exec chmod go-w {} +
   )
 fi
 
