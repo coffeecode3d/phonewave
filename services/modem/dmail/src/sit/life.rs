@@ -90,6 +90,18 @@ enum Sim {
     Ready,
 }
 
+// A cold S5300 can miss a SIM query during carrier configuration. Keep
+// the last confirmed state for two retries. A real card response, even
+// an absent card, always takes effect immediately.
+fn retry_sim(s5300: bool, timeouts: &mut u8, timed_out: bool) -> bool {
+    if s5300 && timed_out && *timeouts < 2 {
+        *timeouts += 1;
+        return true;
+    }
+    *timeouts = 0;
+    false
+}
+
 /// The bearer waiting on PS data permission and its settle window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Bearer {
@@ -138,6 +150,7 @@ struct Life {
     carrier: Option<String>,
     deadline: Option<Instant>,
     ask_at: Option<Instant>,
+    sim_timeouts: u8,
     check_at: Option<Instant>,
     poke_at: Option<Instant>,
     /// The last refusal published, by domain and cause.
@@ -251,6 +264,7 @@ impl Daemon<'_> {
             carrier: None,
             deadline: None,
             ask_at: None,
+            sim_timeouts: 0,
             check_at: None,
             poke_at: None,
             reject: None,
@@ -383,7 +397,17 @@ impl Life {
     }
 
     async fn read_sim(&mut self, d: &Daemon<'_>, props: &mut ModemProps) -> Result<()> {
-        let status = match self.ask(id::GET_SIM_STATUS, &[]).await {
+        let reply = self.ask(id::GET_SIM_STATUS, &[]).await;
+        if retry_sim(
+            self.cfg.s5300,
+            &mut self.sim_timeouts,
+            matches!(reply, Err(SitError::Timeout)),
+        ) {
+            log("SIM status timed out, retrying");
+            self.ask_at = Some(Instant::now() + SIM_ASK);
+            return Ok(());
+        }
+        let status = match reply {
             Ok(p) => msg::sim_status(&p),
             Err(SitError::Gone) => return Err(SitError::Gone),
             Err(e) => {
@@ -1926,6 +1950,18 @@ async fn watch_dev(port: &str) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cold_sim_retries_are_bounded_and_s5300_only() {
+        let mut count = 0;
+        assert!(!retry_sim(false, &mut count, true));
+        assert!(retry_sim(true, &mut count, true));
+        assert!(!retry_sim(true, &mut count, false));
+        assert_eq!(count, 0);
+        assert!(retry_sim(true, &mut count, true));
+        assert!(retry_sim(true, &mut count, true));
+        assert!(!retry_sim(true, &mut count, true));
+    }
 
     #[test]
     fn iccids() {
