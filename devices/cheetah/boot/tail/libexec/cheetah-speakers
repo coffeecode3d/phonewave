@@ -9,7 +9,7 @@
 set -eu
 card=$(sed -n 's/^ *\([0-9]\+\) \[.*\]: gs101 - Pixel 7 Pro$/\1/p; T; q' /proc/asound/cards)
 [[ -n $card ]] || { echo "no Pixel 7 Pro sound card" >&2; exit 1; }
-cal=/run/trusty/persist/audio/speaker.cal
+cal=/run/persist/audio/speaker.cal
 ready=/run/cheetah-speakers/ready
 c() { amixer -q -c "$card" cset name="$1" "$2"; }
 g() { amixer -c "$card" cget name="$1" | sed -n 's/^  : values=//p'; }
